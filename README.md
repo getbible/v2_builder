@@ -71,6 +71,12 @@ $ crontab -e
 10 5 * * MON /home/username/v2_builder/run.sh >> /home/username/v2_builder/builder.log 2>&1
 ```
 
+## Book display names
+
+For each book number, the builder first reads the edition’s own entry in `conf/books_<abbreviation>.json`. If the entry is missing, `conf/bookNameSources.json` maps the SWORD language tag to a shared book-name table. For example, the Dutch entry `"nl": "statenvertaling"` lets `statenvertalinga` use `Mattheüs` for book 40. The original language tag takes priority over an explicitly corrected tag. Script and region subtags are matched in full. A book with no local entry uses its SWORD-derived display name.
+
+A translation file may contain only its exceptions. For German, the Elberfelder table supplies the shared titles, including `Psalm` for book 19. Schlachter’s edition file supplies `Psalmen` for that book. The names apply to the book list, chapter names and verse references. The [catalog sources](conf/BOOK_NAME_SOURCES.md) document the edition and language tables.
+
 ## Deliverables:
 
 A completed build fills two target folders, `repo/v2_scripture` and `repo/v2` by default (see `--api` in the help menu).

@@ -27,6 +27,9 @@ jobs:
           repository: getbible/v2_builder
           ref: ${{ github.head_ref || github.ref_name }}
 
+      - name: Test book-name resolution
+        run: python3 -m unittest discover -s tests -v
+
       - name: Install Python Dependencies
         run: |
           sudo apt update

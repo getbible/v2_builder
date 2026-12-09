@@ -1,10 +1,11 @@
 import argparse
 import json
 import os
-import requests
 import sys
 
 from pysword.modules import SwordModules
+
+from book_names import resolve_book_names
 
 if sys.version_info > (3, 0):
     from past.builtins import xrange
@@ -52,20 +53,6 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
         books += testaments[testament]
     # set the abbreviation
     abbreviation = v1_translation_names.get(bible_version, bible_version.lower())
-    # get v1 Book Names (some are in the same language)
-    v1_book_names = {}
-    # we add a local book name set
-    local_book_names = {}
-    # check if we have a local file for this translations book names
-    if os.path.exists(args.conf_dir + "/books_" + abbreviation + ".json"):
-        local_book_names = json.loads(open(args.conf_dir + "/books_" + abbreviation + ".json").read())
-    # check if these translations was in v1
-    elif bible_version in v1_translation_names:
-        try:
-            v1_book_names = requests.get('https://api.getbible.net/v1/' + abbreviation + '/books.json').json()
-        except ValueError:
-            # no json found
-            v1_book_names = {}
     # start to build the complete scripture of the translation
     bible_ = {}
     bible_['translation'] = v1_translations.get(abbreviation, module_config.get('description', bible_version))
@@ -78,6 +65,7 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
     bible_['direction'] = text_direction.get(lang_, 'LTR')
     # not sure if this is relevant seeing that json.dump ensure_ascii=True
     bible_['encoding'] = module_config.get('encoding', '')
+    display_names = resolve_book_names(args.conf_dir, abbreviation, lang_, bible_['lang'])
     # set global book
     bible_book = {
         'translation': bible_.get('translation'),
@@ -110,10 +98,7 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
         if book_nr is None:
             print('XXX\n{}\nBook ({}) has no number and was not added to {}\nXXX'.format(counter, book.name, abbreviation))
             continue
-        # get book name as set in local or v1
-        book_name = local_book_names.get(str(book_nr),
-                                         v1_book_names.get(str(book_nr), {}).get('name',
-                                                                                 book_names.get(book.name, book.name)))
+        book_name = display_names.get(str(book_nr), book_names.get(book.name, book.name))
         # get book path
         book_path = os.path.join(output_path, bible_.get('abbreviation'), str(book_nr))
         # check if path is set
