@@ -5,7 +5,7 @@ import sys
 
 from pysword.modules import SwordModules
 
-from book_names import resolve_book_names
+from book_names import EditionBookNames, resolve_book_names
 
 if sys.version_info > (3, 0):
     from past.builtins import xrange
@@ -65,7 +65,8 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
     bible_['direction'] = text_direction.get(lang_, 'LTR')
     # not sure if this is relevant seeing that json.dump ensure_ascii=True
     bible_['encoding'] = module_config.get('encoding', '')
-    display_names = resolve_book_names(args.conf_dir, abbreviation, lang_, bible_['lang'])
+    local_names = resolve_book_names(args.conf_dir, abbreviation, lang_, bible_['lang'])
+    display_names = EditionBookNames(abbreviation, local_names)
     # set global book
     bible_book = {
         'translation': bible_.get('translation'),
@@ -88,7 +89,7 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
     bible_['books'] = []
     for book in books:
         # add the book only if it has verses
-        book_has_verses = False
+        book_name = None
         # reset chapter bucket
         chapters = []
         # set book number
@@ -98,7 +99,6 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
         if book_nr is None:
             print('XXX\n{}\nBook ({}) has no number and was not added to {}\nXXX'.format(counter, book.name, abbreviation))
             continue
-        book_name = display_names.get(str(book_nr), book_names.get(book.name, book.name))
         # get book path
         book_path = os.path.join(output_path, bible_.get('abbreviation'), str(book_nr))
         # check if path is set
@@ -112,7 +112,8 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
                 text = bible_mod.get(books=[book.name], chapters=[chapter], verses=[verse])
                 _text = text.replace('[]', '')
                 if len(text) > 0 and not _text.isspace():
-                    book_has_verses = True
+                    if book_name is None:
+                        book_name = display_names.for_book(book_nr, book_names.get(book.name, book.name))
                     chapter_has_verses = True
                     verses.append({
                         'chapter': chapter,
@@ -137,7 +138,7 @@ def get_bible_dict(source_file, bible_version, output_path, current_counter, nex
                 write_json(bible_chapter, os.path.join(book_path, str(chapter) + '.json'))
                 print('XXX\n{}\nChapter {} was added to {}-{}\nXXX'.format(counter, chapter, book_name, abbreviation))
                 counter = increment_counter(counter, next, current)
-        if book_has_verses:
+        if book_name is not None:
             # load to complete Bible
             bible_['books'].append({
                 'nr': book_nr,
